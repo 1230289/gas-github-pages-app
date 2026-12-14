@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GAS × GitHub Pages App</title>
+  <link rel="stylesheet" href="./style.css" />
+  <script type="module" src="./app.js"></script>
+</head>
+<body data-theme="guest">
+  <header class="app-header">
+    <h1>GAS × GitHub Pages 管理画面</h1>
+  </header>
+
+  <main class="app-main">
+    <!-- 1. APIキー関連エリア -->
+    <section id="authArea" class="panel auth-panel" aria-label="APIキー認証">
+      <div class="auth-row">
+        <label for="apiKeyInput" class="sr-only">APIキー</label>
+        <input
+          id="apiKeyInput"
+          type="password"
+          class="form-input"
+          placeholder="APIキーを入力（例: key_...）"
+          autocomplete="off"
+        />
+        <button id="apiKeySubmitBtn" type="button" class="btn btn-primary">接続</button>
+        <button id="apiKeyClearBtn" type="button" class="btn btn-secondary">キー消去</button>
+      </div>
+    </section>
+
+    <!-- 2. 動的要素エリア -->
+    <section id="dynamicArea" class="panel dynamic-panel" aria-label="動的コンテンツ">
+      <p class="placeholder-text">APIキーを入力して「接続」を押すと、権限に応じた操作要素が表示されます。</p>
+    </section>
+
+    <!-- 3. ローカル環境関連エリア -->
+    <section id="localEnvArea" class="panel status-panel" aria-label="ローカル環境・通信ステータス">
+      <div class="status-meta">
+        <span>保存状態: <strong id="storageStatusText">未保存</strong></span>
+        <span>権限: <strong id="roleStatusText">-</strong></span>
+      </div>
+      <p id="statusMessage" class="status-message" role="status" aria-live="polite">待機中</p>
+    </section>
+  </main>
+</body>
+</html>
