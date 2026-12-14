@@ -121,6 +121,14 @@ body {
   background-color: var(--accent-hover);
 }
 
+.btn-secondary {
+  background-color: var(--secondary);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background-color: var(--secondary-hover);
+}
+
 .btn-danger {
   background-color: var(--danger);
 }
@@ -129,16 +137,40 @@ body {
   background-color: var(--danger-hover);
 }
 
+/* 動的エリア: 直下の要素を縦に1つずつ並べ、基本は中央揃え */
 .dynamic-panel {
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+  flex-direction: column;
   align-items: center;
+  gap: 10px;
+}
+
+/* 幅100%を確保したうえで中身の要素を左揃え・右揃えにするクラス */
+.dynamic-panel > .align-left {
+  width: 100%;
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+}
+
+.dynamic-panel > .align-right {
+  width: 100%;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+/* フォーム部品やボタン自体に .align-left / .align-right を付けた場合の見栄え調整 */
+.dynamic-panel > .align-left > .form-input,
+.dynamic-panel > .align-right > .form-input {
+  flex: 0 1 320px;
+  width: 100%;
 }
 
 .placeholder-text {
   margin: 0;
   color: var(--text-muted);
+  text-align: center;
 }
 
 .data-table {
