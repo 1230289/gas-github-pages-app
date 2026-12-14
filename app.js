@@ -3,7 +3,7 @@
  */
 
 // デプロイした GAS ウェブアプリの /exec URL に書き換えてください
-const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbweaRjMltCVv_CNWlQUE6cW7d8WKyWl_hDpwlVcwQstg_LzTeE1dO1cOcUoEZarrQRN/exec";
+const GAS_WEB_APP_URL = "https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec";
 const STORAGE_KEY_API = "gas_app_api_key";
 
 const dom = {
@@ -12,6 +12,7 @@ const dom = {
   apiKeySubmitBtn: document.getElementById("apiKeySubmitBtn"),
   apiKeyClearBtn: document.getElementById("apiKeyClearBtn"),
   dynamicArea: document.getElementById("dynamicArea"),
+  subArea: document.getElementById("subArea"),
   storageStatusText: document.getElementById("storageStatusText"),
   roleStatusText: document.getElementById("roleStatusText"),
   statusMessage: document.getElementById("statusMessage")
@@ -25,9 +26,42 @@ const appState = {
 };
 
 /**
+ * サブエリア（#subArea）を確保する（HTMLになければ #dynamicArea 直後に生成）
+ */
+function ensureSubArea() {
+  if (dom.subArea && document.body.contains(dom.subArea)) {
+    return dom.subArea;
+  }
+  const existing = document.getElementById("subArea");
+  if (existing) {
+    dom.subArea = existing;
+    return existing;
+  }
+  const section = document.createElement("section");
+  section.id = "subArea";
+  section.className = "panel dynamic-panel";
+  section.setAttribute("aria-label", "サブ操作エリア");
+  if (dom.dynamicArea && dom.dynamicArea.parentNode) {
+    dom.dynamicArea.parentNode.insertBefore(section, dom.dynamicArea.nextSibling);
+  } else {
+    document.body.appendChild(section);
+  }
+  dom.subArea = section;
+  return section;
+}
+
+function clearSubArea() {
+  const subArea = document.getElementById("subArea");
+  if (subArea) {
+    subArea.innerHTML = "";
+  }
+}
+
+/**
  * 初期化処理
  */
 function init() {
+  ensureSubArea();
   bindStaticEvents();
   bindDynamicDelegation();
 
@@ -84,7 +118,7 @@ function setBusy(busy) {
   appState.isBusy = busy;
   dom.apiKeySubmitBtn.disabled = busy;
   dom.apiKeyClearBtn.disabled = busy;
-  dom.dynamicArea.querySelectorAll("button").forEach((btn) => {
+  document.querySelectorAll("#dynamicArea button, #subArea button").forEach((btn) => {
     btn.disabled = busy;
   });
 }
@@ -119,6 +153,7 @@ function bindStaticEvents() {
     dom.roleStatusText.textContent = "-";
     dom.body.dataset.theme = "guest";
     saveApiKey("");
+    clearSubArea();
     dom.dynamicArea.innerHTML = "";
     const p = document.createElement("p");
     p.className = "placeholder-text";
@@ -205,12 +240,14 @@ async function runGasAction(action, params = {}) {
 
     const renderMode = res.renderMode || "replace";
     if (renderMode === "none") {
-      // 画面DOM構造は維持し、メッセージや data のみ反映
       setStatus(res.message || "完了しました。", "normal");
       return;
     }
 
-    // 既定: "replace"
+    // 既定: "replace"（default 時はサブエリアをリセットしてメインエリアを描画）
+    if (action === "default") {
+      clearSubArea();
+    }
     if (Array.isArray(res.elements)) {
       renderElements(res.elements);
     }
@@ -226,6 +263,8 @@ async function runGasAction(action, params = {}) {
  * elements 配列から DOM を順次生成・配置
  */
 function renderElements(elements) {
+  ensureSubArea();
+
   const targetsToClear = new Set();
   elements.forEach((item) => {
     if (item && typeof item.target === "string" && item.target.trim()) {
@@ -360,11 +399,11 @@ function createTableElement(spec) {
 }
 
 /**
- * 動的エリア内の入力値収集ヘルパー
+ * 動的エリア・サブエリア内の入力値収集ヘルパー
  */
 function collectDynamicValues() {
   const values = {};
-  dom.dynamicArea.querySelectorAll("input[name], select[name]").forEach((field) => {
+  document.querySelectorAll("#dynamicArea input[name], #dynamicArea select[name], #subArea input[name], #subArea select[name]").forEach((field) => {
     values[field.name] = field.value;
   });
   return values;
@@ -385,24 +424,31 @@ function parseDataParams(targetEl) {
  * イベントデリゲーション（click / change）
  */
 function bindDynamicDelegation() {
-  dom.dynamicArea.addEventListener("click", (e) => {
+  const handleContainerClick = (e) => {
     if (appState.isBusy) return;
     const actionEl = e.target.closest("[data-action]");
-    if (!actionEl || !dom.dynamicArea.contains(actionEl)) return;
+    if (!actionEl) return;
     if (actionEl.tagName === "SELECT") return;
 
     const action = actionEl.getAttribute("data-action");
     dispatchAction(action, actionEl, e);
-  });
+  };
 
-  dom.dynamicArea.addEventListener("change", (e) => {
+  const handleContainerChange = (e) => {
     if (appState.isBusy) return;
     const actionEl = e.target.closest("[data-action]");
-    if (!actionEl || !dom.dynamicArea.contains(actionEl)) return;
+    if (!actionEl) return;
 
     const action = actionEl.getAttribute("data-action");
     dispatchAction(action, actionEl, e);
-  });
+  };
+
+  dom.dynamicArea.addEventListener("click", handleContainerClick);
+  dom.dynamicArea.addEventListener("change", handleContainerChange);
+
+  const subArea = ensureSubArea();
+  subArea.addEventListener("click", handleContainerClick);
+  subArea.addEventListener("change", handleContainerChange);
 }
 
 /**
@@ -420,6 +466,10 @@ const localActionHandlers = {
     ];
     populateSelectOptions(minorSelect, options, "");
     setStatus(selectedMajor ? `大分類「${selectedMajor}」を選択しました（画面内処理）。` : "大分類を未選択に戻しました。", "normal");
+  },
+  closeUserAdmin() {
+    clearSubArea();
+    setStatus("ユーザー管理を閉じました。", "normal");
   }
 };
 
@@ -429,6 +479,9 @@ const remoteActionHandlers = {
   },
   ping(actionEl) {
     return { ...parseDataParams(actionEl), clientTime: new Date().toISOString() };
+  },
+  openUserAdmin(actionEl) {
+    return { ...parseDataParams(actionEl) };
   },
   addUser(actionEl) {
     const values = collectDynamicValues();
