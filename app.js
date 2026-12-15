@@ -3,7 +3,7 @@
  */
 
 // デプロイした GAS ウェブアプリの /exec URL に書き換えてください
-const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwPtRJ_zXXNca0XlclO19_CHFOFu_4RKF91s7gwp38/dev";
+const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbweaRjMltCVv_CNWlQUE6cW7d8WKyWl_hDpwlVcwQstg_LzTeE1dO1cOcUoEZarrQRN/exec";
 const STORAGE_KEY_API = "gas_app_api_key";
 
 const dom = {
