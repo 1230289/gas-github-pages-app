@@ -327,6 +327,12 @@ function createElementFromSpec(spec) {
   if (spec.params && typeof spec.params === "object") {
     el.setAttribute("data-params", JSON.stringify(spec.params));
   }
+  if (Array.isArray(spec.collectIds)) {
+    const ids = spec.collectIds.filter((id) => typeof id === "string" && id.trim() !== "");
+    if (ids.length > 0) {
+      el.setAttribute("data-collect-ids", JSON.stringify(ids));
+    }
+  }
 
   if (tag === "input") {
     el.type = spec.type ? String(spec.type) : "text";
@@ -399,13 +405,31 @@ function createTableElement(spec) {
 }
 
 /**
- * 動的エリア・サブエリア内の入力値収集ヘルパー
+ * 動的エリア・サブエリア内の入力値収集ヘルパー（name 基準）
  */
 function collectDynamicValues() {
   const values = {};
   document.querySelectorAll("#dynamicArea input[name], #dynamicArea select[name], #subArea input[name], #subArea select[name]").forEach((field) => {
     values[field.name] = field.value;
   });
+  return values;
+}
+
+/**
+ * 指定された要素ID配列から各要素の value を収集する
+ */
+function collectValuesByIds(ids) {
+  const values = {};
+  if (!Array.isArray(ids)) return values;
+
+  ids.forEach((id) => {
+    if (typeof id !== "string" || !id) return;
+    const field = document.getElementById(id);
+    if (field && "value" in field) {
+      values[id] = field.value;
+    }
+  });
+
   return values;
 }
 
@@ -417,6 +441,17 @@ function parseDataParams(targetEl) {
     return parsed && typeof parsed === "object" ? parsed : {};
   } catch (err) {
     return {};
+  }
+}
+
+function parseCollectIds(targetEl) {
+  const raw = targetEl.getAttribute("data-collect-ids");
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : null;
+  } catch (err) {
+    return null;
   }
 }
 
@@ -480,6 +515,14 @@ const remoteActionHandlers = {
   ping(actionEl) {
     return { ...parseDataParams(actionEl), clientTime: new Date().toISOString() };
   },
+  submitCategory(actionEl) {
+    const values = collectDynamicValues();
+    return {
+      ...parseDataParams(actionEl),
+      majorCategorySelect: values.majorCategory || "",
+      minorCategorySelect: values.minorCategory || ""
+    };
+  },
   openUserAdmin(actionEl) {
     return { ...parseDataParams(actionEl) };
   },
@@ -487,8 +530,8 @@ const remoteActionHandlers = {
     const values = collectDynamicValues();
     return {
       ...parseDataParams(actionEl),
-      memo: values.memo || "",
-      role: values.role || "user"
+      newUserMemoInput: values.memo || "",
+      newUserRoleSelect: values.role || "user"
     };
   },
   deleteUser(actionEl) {
@@ -496,7 +539,7 @@ const remoteActionHandlers = {
     const params = parseDataParams(actionEl);
     return {
       ...params,
-      targetKey: params.targetKey || values.targetKey || ""
+      targetKeyInput: params.targetKey || values.targetKey || ""
     };
   }
 };
@@ -506,6 +549,17 @@ function dispatchAction(action, actionEl, event) {
 
   if (Object.prototype.hasOwnProperty.call(localActionHandlers, action)) {
     localActionHandlers[action](actionEl, event);
+    return;
+  }
+
+  const collectIds = parseCollectIds(actionEl);
+  if (collectIds && collectIds.length > 0) {
+    const baseParams = parseDataParams(actionEl);
+    const collected = collectValuesByIds(collectIds);
+    runGasAction(action, {
+      ...baseParams,
+      ...collected
+    });
     return;
   }
 
