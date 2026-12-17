@@ -541,7 +541,12 @@ const remoteActionHandlers = {
       ...params,
       targetKeyInput: params.targetKey || values.targetKey || ""
     };
+  },
+  // add1217
+  action1(actionEl) {
+    return {...parseDataParams(actionEl) };
   }
+  // end add1217
 };
 
 function dispatchAction(action, actionEl, event) {
